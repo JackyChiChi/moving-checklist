@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>搬家確認清單</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --card-bg: rgba(255, 255, 255, 0.98);
+    --text-primary: #1a202c;
+    --text-secondary: #4a5568;
+    --text-muted: #a0aec0;
+    --border: #e2e8f0;
+    --accent: #5a67d8;
+    --accent-hover: #4c51bf;
+    --success: #48bb78;
+    --warning: #ed8936;
+    --danger: #f56565;
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.15);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC",
+                 "Microsoft JhengHei", sans-serif;
+    background: var(--bg-gradient);
+    min-height: 100vh;
+    color: var(--text-primary);
+    padding: 32px 20px 80px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  /* ---------- Header ---------- */
+  .header {
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow-lg);
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    background: var(--bg-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header-subtitle {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-top: 6px;
+  }
+  .stats {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    text-align: right;
+  }
+  .stat-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .progress-wrap {
+    background: #edf2f7;
+    border-radius: 999px;
+    height: 10px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--bg-gradient);
+    border-radius: 999px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* ---------- Grid ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 20px;
+  }
+
+  /* ---------- Card ---------- */
+  .card {
+    background: var(--card-bg);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: var(--shadow-md);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+  }
+  .card.done {
+    background: linear-gradient(135deg, #f0fff4 0%, #e6fffa 100%);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+  .card-icon {
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .card-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    border: none;
+    background: transparent;
+    outline: none;
+    flex: 1;
+    min-width: 0;
+    padding: 2px 4px;
+    border-radius: 6px;
+  }
+  .card-title:focus { background: #f7fafc; }
+  .card-title[contenteditable="true"]:empty::before {
+    content: '輸入項目名稱';
+    color: var(--text-muted);
+  }
+
+  .card-delete {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 16px;
+    transition: all 0.15s;
+    opacity: 0;
+  }
+  .card:hover .card-delete { opacity: 1; }
+  .card-delete:hover { background: #fed7d7; color: var(--danger); }
+
+  .status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .status-pending { background: #edf2f7; color: var(--text-secondary); }
+  .status-progress { background: #feebc8; color: #c05621; }
+  .status-done { background: #c6f6d5; color: #276749; }
+
+  .card-progress {
+    background: #edf2f7;
+    border-radius: 999px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .card-progress-bar {
+    height: 100%;
+    background: var(--bg-gradient);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .meta-label { color: var(--text-muted); font-size: 12px; }
+  .date-input {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    background: white;
+    outline: none;
+    font-family: inherit;
+  }
+  .date-input:focus { border-color: var(--accent); }
+
+  /* ---------- Subtasks ---------- */
+  .subtasks { display: flex; flex-direction: column; gap: 6px; }
+  .subtask {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .subtask:hover { background: #f7fafc; }
+  .subtask input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .subtask-text {
+    flex: 1;
+    font-size: 14px;
+    color: var(--text-secondary);
+    border: none;
+    background: transparent;
+    outline: none;
+    padding: 2px 4px;
+    border-radius: 4px;
+    min-width: 0;
+  }
+  .subtask-text:focus { background: white; box-shadow: 0 0 0 1px var(--border); }
+  .subtask.checked .subtask-text {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+  .subtask-delete {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    opacity: 0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  .subtask:hover .subtask-delete { opacity: 1; }
+  .subtask-delete:hover { background: #fed7d7; color: var(--danger); }
+
+  .add-subtask {
+    background: transparent;
+    border: 1px dashed var(--border);
+    color: var(--text-muted);
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .add-subtask:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: #f7faff;
+  }
+
+  /* ---------- Notes ---------- */
+  .notes {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    resize: vertical;
+    min-height: 60px;
+    outline: none;
+    font-family: inherit;
+    background: #fafbfc;
+  }
+  .notes:focus { border-color: var(--accent); background: white; }
+
+  /* ---------- Add card button ---------- */
+  .add-card {
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(10px);
+    border: 2px dashed rgba(255, 255, 255, 0.6);
+    border-radius: 18px;
+    padding: 40px 20px;
+    color: white;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 500;
+    transition: all 0.2s;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: inherit;
+  }
+  .add-card:hover {
+    background: rgba(255, 255, 255, 0.4);
+    border-color: white;
+    transform: translateY(-3px);
+  }
+  .add-card-icon { font-size: 32px; }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    background: rgba(255, 255, 255, 0.95);
+    color: var(--text-primary);
+    border: none;
+    padding: 10px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.15s;
+    font-family: inherit;
+    box-shadow: var(--shadow-sm);
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .btn-danger:hover { color: var(--danger); }
+
+  /* ---------- Sync status ---------- */
+  .sync-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #f7fafc;
+    margin-top: 10px;
+  }
+  .sync-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #a0aec0;
+    flex-shrink: 0;
+  }
+  .sync-status.synced .sync-dot { background: var(--success); }
+  .sync-status.syncing .sync-dot { background: var(--warning); animation: pulse 1s infinite; }
+  .sync-status.error .sync-dot { background: var(--danger); }
+  .sync-status.local .sync-dot { background: #a0aec0; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 640px) {
+    body { padding: 16px 12px 60px; }
+    .header { padding: 22px; }
+    .header h1 { font-size: 22px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <h1>🏠 搬家確認清單</h1>
+        <div class="header-subtitle" id="subtitle">點擊項目可編輯，變更會自動同步</div>
+        <div class="sync-status local" id="sync-status">
+          <span class="sync-dot"></span>
+          <span class="sync-text">初始化中...</span>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-value" id="stat-done">0</div>
+          <div class="stat-label">已完成</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">總項目</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="stat-percent">0%</div>
+          <div class="stat-label">進度</div>
+        </div>
+      </div>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" id="overall-progress"></div></div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn" onclick="exportData()">📤 匯出資料</button>
+    <button class="btn" onclick="importData()">📥 匯入資料</button>
+    <button class="btn btn-danger" onclick="resetAll()">🔄 重置清單</button>
+    <input type="file" id="file-input" accept=".json" style="display:none" onchange="handleImport(event)">
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.0/firebase-app.js";
+  import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js";
+
+  // ==========================================================
+  // 👇 把從 Firebase Console 複製的 config 貼在這裡
+  // ==========================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyBCDhUtwIav0Tly-TvCmNHrB5FQC2cWFok",
+    authDomain: "moving-checklist-4f6df.firebaseapp.com",
+    projectId: "moving-checklist-4f6df",
+    storageBucket: "moving-checklist-4f6df.firebasestorage.app",
+    messagingSenderId: "357584882692",
+    appId: "1:357584882692:web:fb61dbef82ce532199f951"
+  };
+
+  // 共用文件 ID：你和女朋友用同一個就會同步。
+  // 建議改成別人猜不到的隨機字串（當作簡單的存取密碼）
+  const SHARED_DOC_ID = "qiting-home-x7k9a3m2";
+  // ==========================================================
+
+  const STORAGE_KEY = 'moving-checklist-v1';
+  const FIREBASE_ENABLED = !firebaseConfig.apiKey.startsWith("YOUR_");
+
+  let db = null, docRef = null;
+  if (FIREBASE_ENABLED) {
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+    docRef = doc(db, "checklists", SHARED_DOC_ID);
+  }
+
+  const defaultData = [
+    { icon: '🌐', title: '辦理網路', date: '', notes: '',
+      subtasks: [
+        { text: '比較各家方案（中華/遠傳/台灣大）', done: false },
+        { text: '預約安裝時間', done: false },
+        { text: '確認數據機/路由器型號', done: false },
+      ] },
+    { icon: '🧹', title: '整屋清潔打掃', date: '', notes: '',
+      subtasks: [
+        { text: '聯絡清潔公司比價', done: false },
+        { text: '預約打掃時間（入住前）', done: false },
+        { text: '確認清潔範圍（冷氣/窗戶/廚房）', done: false },
+      ] },
+    { icon: '🖥️', title: 'L型電腦桌', date: '', notes: '',
+      subtasks: [
+        { text: '量測空間尺寸（含主機擺放）', done: false },
+        { text: '決定材質/顏色/桌上櫃', done: false },
+        { text: '比價（至少 3 家）', done: false },
+        { text: '下訂金', done: false },
+        { text: '確認交期與安裝日', done: false },
+      ] },
+    { icon: '🪑', title: '電腦椅', date: '', notes: '',
+      subtasks: [
+        { text: '實體店試坐（人體工學/材質）', done: false },
+        { text: '決定型號', done: false },
+        { text: '比價（官網/momo/PChome）', done: false },
+        { text: '下訂並確認到貨', done: false },
+      ] },
+    { icon: '🧺', title: '污衣櫃', date: '', notes: '',
+      subtasks: [
+        { text: '量測擺放空間', done: false },
+        { text: '選材質（竹/木/塑膠）', done: false },
+        { text: '比價下訂', done: false },
+      ] },
+    { icon: '📽️', title: '投影機', date: '', notes: '',
+      subtasks: [
+        { text: '確認需求（流明/解析度/投影距離）', done: false },
+        { text: '選機型（短焦/標準）', done: false },
+        { text: '比價', done: false },
+        { text: '購買布幕或確認投影牆面', done: false },
+        { text: '下訂', done: false },
+      ] },
+    { icon: '🛋️', title: '臥榻墊、背靠', date: '', notes: '',
+      subtasks: [
+        { text: '量測臥榻尺寸', done: false },
+        { text: '選布料（防汙/耐磨/可拆洗）', done: false },
+        { text: '訂做或購買現成', done: false },
+        { text: '確認交期', done: false },
+      ] },
+    { icon: '🛏️', title: '沙發背靠架', date: '', notes: '',
+      subtasks: [
+        { text: '量測沙發背寬/高度', done: false },
+        { text: '選樣式（木/金屬）', done: false },
+        { text: '比價下訂', done: false },
+      ] },
+    { icon: '🍟', title: '氣炸鍋', date: '', notes: '',
+      subtasks: [
+        { text: '決定容量（單人/雙人/全家）', done: false },
+        { text: '比較品牌與功能', done: false },
+        { text: '比價下訂', done: false },
+      ] },
+    { icon: '♨️', title: '微波爐', date: '', notes: '',
+      subtasks: [
+        { text: '決定容量與功能（是否要烘烤/蒸煮）', done: false },
+        { text: '比較品牌', done: false },
+        { text: '比價下訂', done: false },
+      ] },
+    { icon: '🤖', title: '掃地機器人', date: '', notes: '',
+      subtasks: [
+        { text: '比較功能（吸/拖/自動回充/集塵）', done: false },
+        { text: '決定預算範圍', done: false },
+        { text: '比價下訂', done: false },
+      ] },
+    { icon: '🍚', title: '電鍋', date: '', notes: '',
+      subtasks: [
+        { text: '決定容量（6/10/15 人份）', done: false },
+        { text: '比較品牌（大同/象印/虎牌）', done: false },
+        { text: '比價下訂', done: false },
+      ] },
+    { icon: '📺', title: '電視搬家', date: '', notes: '',
+      subtasks: [
+        { text: '原牆面拆除壁掛架', done: false },
+        { text: '包裝與運送', done: false },
+        { text: '新家安裝與配線', done: false },
+      ] },
+    { icon: '📦', title: '其他雜物搬家', date: '', notes: '',
+      subtasks: [
+        { text: '打包紙箱與標籤', done: false },
+        { text: '聯絡搬家公司比價', done: false },
+        { text: '確認搬家日與路線', done: false },
+        { text: '丟棄不需要的物品', done: false },
+      ] },
+  ];
+
+  const iconPool = ['📌', '📝', '🎯', '🔧', '🏷️', '🗂️', '💡', '🎨', '🪴', '🔑'];
+
+  let data = [];
+  let pendingRender = false;
+  let firstSnapshotDone = false;
+
+  function setSyncStatus(mode, text) {
+    const el = document.getElementById('sync-status');
+    if (!el) return;
+    el.className = 'sync-status ' + mode;
+    el.querySelector('.sync-text').textContent = text;
+  }
+
+  function isUserEditing() {
+    const a = document.activeElement;
+    return a && (a.isContentEditable || a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
+  }
+
+  function renderIfSafe() {
+    if (isUserEditing() && firstSnapshotDone) {
+      pendingRender = true;
+      return;
+    }
+    render();
+    pendingRender = false;
+  }
+
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      if (pendingRender && !isUserEditing()) renderIfSafe();
+    }, 150);
+  });
+
+  async function saveData() {
+    if (FIREBASE_ENABLED) {
+      try {
+        setSyncStatus('syncing', '儲存中...');
+        await setDoc(docRef, { items: data, updatedAt: Date.now() });
+        setSyncStatus('synced', '已同步 ✓');
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('error', '同步失敗：' + err.message);
+      }
+    } else {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+    renderIfSafe();
+  }
+
+  async function start() {
+    if (FIREBASE_ENABLED) {
+      setSyncStatus('syncing', '連線中...');
+      onSnapshot(docRef, async (snap) => {
+        if (snap.exists()) {
+          const remote = snap.data().items || [];
+          if (JSON.stringify(remote) !== JSON.stringify(data)) {
+            data = remote;
+            renderIfSafe();
+          }
+          setSyncStatus('synced', '已同步 ✓');
+        } else {
+          // Firestore 還沒資料：用 localStorage 舊資料或預設值初始化
+          const saved = localStorage.getItem(STORAGE_KEY);
+          data = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(defaultData));
+          await saveData();
+        }
+        firstSnapshotDone = true;
+      }, (err) => {
+        console.error(err);
+        setSyncStatus('error', '連線失敗：' + err.message);
+      });
+    } else {
+      setSyncStatus('local', '本機模式（未設定 Firebase）');
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        data = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(defaultData));
+      } catch { data = JSON.parse(JSON.stringify(defaultData)); }
+      firstSnapshotDone = true;
+      render();
+    }
+  }
+
+  function getCardStatus(card) {
+    if (!card.subtasks.length) return 'pending';
+    const done = card.subtasks.filter(s => s.done).length;
+    if (done === card.subtasks.length) return 'done';
+    if (done > 0) return 'progress';
+    return 'pending';
+  }
+
+  function render() {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+
+    let totalSub = 0, doneSub = 0;
+    let doneCards = 0;
+
+    data.forEach((card, ci) => {
+      const status = getCardStatus(card);
+      if (status === 'done') doneCards++;
+      const sDone = card.subtasks.filter(s => s.done).length;
+      const sTotal = card.subtasks.length;
+      totalSub += sTotal;
+      doneSub += sDone;
+      const pct = sTotal ? (sDone / sTotal) * 100 : 0;
+
+      const el = document.createElement('div');
+      el.className = 'card' + (status === 'done' ? ' done' : '');
+      el.innerHTML = `
+        <div class="card-header">
+          <div class="card-title-row">
+            <span class="card-icon" data-ci="${ci}" role="button" title="點擊更換圖示">${card.icon}</span>
+            <span class="card-title" contenteditable="true" data-ci="${ci}">${escapeHTML(card.title)}</span>
+          </div>
+          <button class="card-delete" data-ci="${ci}" title="刪除">✕</button>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <span class="status-badge status-${status}">
+            ${status === 'done' ? '✓ 已完成' : status === 'progress' ? '⏳ 進行中' : '○ 待辦'}
+          </span>
+          <span style="font-size:12px;color:var(--text-muted)">${sDone}/${sTotal}</span>
+        </div>
+
+        <div class="card-progress"><div class="card-progress-bar" style="width:${pct}%"></div></div>
+
+        <div class="card-meta">
+          <span class="meta-label">📅 預計</span>
+          <input type="date" class="date-input" value="${card.date || ''}" data-ci="${ci}" data-field="date">
+        </div>
+
+        <div class="subtasks">
+          ${card.subtasks.map((s, si) => `
+            <div class="subtask ${s.done ? 'checked' : ''}">
+              <input type="checkbox" ${s.done ? 'checked' : ''} data-ci="${ci}" data-si="${si}">
+              <span class="subtask-text" contenteditable="true" data-ci="${ci}" data-si="${si}">${escapeHTML(s.text)}</span>
+              <button class="subtask-delete" data-ci="${ci}" data-si="${si}" title="刪除">✕</button>
+            </div>
+          `).join('')}
+          <button class="add-subtask" data-ci="${ci}">+ 新增子任務</button>
+        </div>
+
+        <textarea class="notes" placeholder="備註（可寫比價：A店 $XXX / B店 $XXX / 型號、聯絡人...）" data-ci="${ci}">${escapeHTML(card.notes || '')}</textarea>
+      `;
+      grid.appendChild(el);
+    });
+
+    const addBtn = document.createElement('button');
+    addBtn.className = 'add-card';
+    addBtn.innerHTML = '<span class="add-card-icon">+</span><span>新增項目</span>';
+    addBtn.onclick = addCard;
+    grid.appendChild(addBtn);
+
+    document.getElementById('stat-total').textContent = data.length;
+    document.getElementById('stat-done').textContent = doneCards;
+    const pct = totalSub ? Math.round((doneSub / totalSub) * 100) : 0;
+    document.getElementById('stat-percent').textContent = pct + '%';
+    document.getElementById('overall-progress').style.width = pct + '%';
+
+    attachListeners();
+  }
+
+  function attachListeners() {
+    document.querySelectorAll('.subtask input[type="checkbox"]').forEach(cb => {
+      cb.onchange = e => {
+        const ci = +e.target.dataset.ci, si = +e.target.dataset.si;
+        data[ci].subtasks[si].done = e.target.checked;
+        saveData();
+      };
+    });
+
+    document.querySelectorAll('.card-title').forEach(el => {
+      el.onblur = e => {
+        const ci = +e.target.dataset.ci;
+        data[ci].title = e.target.innerText.trim() || '(未命名)';
+        saveData();
+      };
+      el.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
+    });
+
+    document.querySelectorAll('.subtask-text').forEach(el => {
+      el.onblur = e => {
+        const ci = +e.target.dataset.ci, si = +e.target.dataset.si;
+        if (!data[ci] || !data[ci].subtasks[si]) return; // 防護：對方可能已刪除此項
+        const text = e.target.innerText.trim();
+        if (!text) {
+          data[ci].subtasks.splice(si, 1);
+        } else {
+          data[ci].subtasks[si].text = text;
+        }
+        saveData();
+      };
+      el.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
+    });
+
+    document.querySelectorAll('.date-input').forEach(el => {
+      el.onchange = e => {
+        const ci = +e.target.dataset.ci;
+        data[ci].date = e.target.value;
+        saveData();
+      };
+    });
+
+    document.querySelectorAll('.notes').forEach(el => {
+      el.onblur = e => {
+        const ci = +e.target.dataset.ci;
+        data[ci].notes = e.target.value;
+        saveData();
+      };
+    });
+
+    document.querySelectorAll('.card-delete').forEach(el => {
+      el.onclick = e => {
+        const ci = +e.currentTarget.dataset.ci;
+        if (confirm(`確定要刪除「${data[ci].title}」？`)) {
+          data.splice(ci, 1);
+          saveData();
+        }
+      };
+    });
+
+    document.querySelectorAll('.subtask-delete').forEach(el => {
+      el.onclick = e => {
+        const ci = +e.currentTarget.dataset.ci, si = +e.currentTarget.dataset.si;
+        data[ci].subtasks.splice(si, 1);
+        saveData();
+      };
+    });
+
+    document.querySelectorAll('.add-subtask').forEach(el => {
+      el.onclick = e => {
+        const ci = +e.currentTarget.dataset.ci;
+        data[ci].subtasks.push({ text: '新子任務', done: false });
+        saveData();
+      };
+    });
+
+    document.querySelectorAll('.card-icon').forEach(el => {
+      el.onclick = e => {
+        const ci = +e.currentTarget.dataset.ci;
+        const next = prompt('輸入新的 emoji 圖示：', data[ci].icon);
+        if (next !== null && next.trim()) {
+          data[ci].icon = next.trim();
+          saveData();
+        }
+      };
+    });
+  }
+
+  function addCard() {
+    data.push({
+      icon: iconPool[Math.floor(Math.random() * iconPool.length)],
+      title: '新項目',
+      date: '',
+      notes: '',
+      subtasks: [],
+    });
+    saveData();
+  }
+
+  function resetAll() {
+    if (confirm('確定要重置為預設清單？所有自訂內容會被清除。')) {
+      data = JSON.parse(JSON.stringify(defaultData));
+      saveData();
+    }
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `moving-checklist-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importData() {
+    document.getElementById('file-input').click();
+  }
+
+  function handleImport(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (Array.isArray(imported)) {
+          data = imported;
+          saveData();
+          alert('匯入成功！');
+        } else {
+          alert('檔案格式錯誤');
+        }
+      } catch (err) {
+        alert('無法解析檔案：' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  function escapeHTML(str) {
+    return String(str).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  // Module 內的函式要掛到 window 才能被 HTML onclick 呼叫
+  window.exportData = exportData;
+  window.importData = importData;
+  window.resetAll = resetAll;
+  window.handleImport = handleImport;
+
+  start();
+</script>
+</body>
+</html>
